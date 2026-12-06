@@ -15,6 +15,7 @@ export function getDatabaseOptions(config: ConfigService): DataSourceOptions {
     database: config.get<string>('POSTGRES_DB'),
     username: config.get<string>('POSTGRES_USER'),
     password: config.get<string>('POSTGRES_PASSWORD'),
+    uuidExtension: 'pgcrypto',
     entities: [
       resolve(__dirname, `../modules/**/*.entity${extension}`),
     ],
