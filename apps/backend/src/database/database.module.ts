@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppConfigModule } from '../config/config.module.js';
-import { getDatabaseOptions } from './database.config.js';
+import { AppConfigModule } from '../config/config.module';
+import { getDatabaseOptions } from './database.config';
 
 @Module({
   imports: [

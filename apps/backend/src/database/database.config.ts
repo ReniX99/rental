@@ -6,7 +6,7 @@ export function getDatabaseOptions(config: ConfigService): DataSourceOptions {
   const extension =
     process.env.NODE_ENV === 'production'
       ? '.js'
-      : extname(import.meta.filename);
+      : extname(__filename);
 
   return {
     type: 'postgres',
@@ -16,9 +16,9 @@ export function getDatabaseOptions(config: ConfigService): DataSourceOptions {
     username: config.get<string>('POSTGRES_USER'),
     password: config.get<string>('POSTGRES_PASSWORD'),
     entities: [
-      resolve(import.meta.dirname, `../modules/**/*.entity${extension}`),
+      resolve(__dirname, `../modules/**/*.entity${extension}`),
     ],
-    migrations: [resolve(import.meta.dirname, `migrations/*${extension}`)],
+    migrations: [resolve(__dirname, `migrations/*${extension}`)],
     synchronize: false,
     migrationsRun: false,
     installExtensions: false,
