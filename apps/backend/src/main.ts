@@ -1,3 +1,4 @@
+import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -12,6 +13,16 @@ async function bootstrap() {
 
     app.enableCors({ origin: [origin] });
   }
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: false,
+      transformOptions: { enableImplicitConversion: false },
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      stopAtFirstError: true,
+    }),
+  );
 
   await app.listen(config.get<string>('PORT') ?? 3000);
 }
