@@ -1,12 +1,25 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { argon2id, hash } from 'argon2';
+import { TokenService } from '@nestjs/authentication';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { argon2id, hash, verify } from 'argon2';
 import { UsersRepository } from '../users/users.repository';
+import type { LoginResponseDto } from './dto/login-response.dto';
+import { type LoginDto } from './dto/login.dto';
 import type { RegisterUserDto } from './dto/register-user.dto';
 import type { RegisteredUserDto } from './dto/registered-user.dto';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly usersRepository: UsersRepository) {}
+  dummyPasswordHash =
+    '$argon2id$v=19$m=65536,t=3,p=4$bOKRSBCK2NLC1pNBzt5UFg$S2fPHoBsuf4XDkWn9VHzkAQB+kR6e8HzKUeHVvplhwI';
+
+  constructor(
+    private readonly usersRepository: UsersRepository,
+    private readonly tokens: TokenService,
+  ) {}
 
   async register({
     firstName,
@@ -44,5 +57,23 @@ export class AuthService {
       role: user.role,
       createdAt: user.createdAt,
     };
+  }
+
+  async login({ email, password }: LoginDto): Promise<LoginResponseDto> {
+    const user = await this.usersRepository.findByEmailWithPasswordHash(email);
+    const isValid = await verify(
+      user?.passwordHash ?? this.dummyPasswordHash,
+      password,
+    );
+
+    if (!user || !isValid) {
+      throw new UnauthorizedException('Неверный логин или пароль');
+    }
+
+    const { accessToken } = await this.tokens.issue(user.id, {
+      method: 'password',
+    });
+
+    return { accessToken };
   }
 }

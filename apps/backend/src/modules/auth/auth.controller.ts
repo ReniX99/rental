@@ -1,4 +1,6 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { LoginDto } from './dto/login.dto';
+import type { LoginResponseDto } from './dto/login-response.dto';
 import { RegisterUserDto } from './dto/register-user.dto';
 import type { RegisteredUserDto } from './dto/registered-user.dto';
 import { AuthService } from './auth.service';
@@ -10,5 +12,11 @@ export class AuthController {
   @Post('register')
   register(@Body() body: RegisterUserDto): Promise<RegisteredUserDto> {
     return this.authService.register(body);
+  }
+
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  login(@Body() body: LoginDto): Promise<LoginResponseDto> {
+    return this.authService.login(body);
   }
 }

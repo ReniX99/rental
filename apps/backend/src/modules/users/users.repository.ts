@@ -19,6 +19,14 @@ export class UsersRepository {
     return this.users.existsBy({ phone });
   }
 
+  findByEmailWithPasswordHash(email: string): Promise<User | null> {
+    return this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where({ email })
+      .getOne();
+  }
+
   create(newUser: NewUser): Promise<User> {
     const user = this.users.create(newUser);
     return this.users.save(user);
