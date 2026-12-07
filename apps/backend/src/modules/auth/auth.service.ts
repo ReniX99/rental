@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { argon2id, hash, verify } from 'argon2';
+import { UserRole } from '../users/entities/user.entity';
 import { UsersRepository } from '../users/users.repository';
 import type { LoginResponseDto } from './dto/login-response.dto';
 import { type LoginDto } from './dto/login.dto';
@@ -27,6 +28,7 @@ export class AuthService {
     email,
     phone,
     password,
+    role = UserRole.CUSTOMER,
   }: RegisterUserDto): Promise<RegisteredUserDto> {
     if (await this.usersRepository.existsByEmail(email)) {
       throw new ConflictException(
@@ -46,6 +48,7 @@ export class AuthService {
       email,
       phone,
       passwordHash,
+      role,
     });
 
     return {

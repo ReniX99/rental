@@ -6,6 +6,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 import { register } from '../api/register'
 import type { RegisterForm } from '../types/register.type'
 import PasswordInput from './PasswordInput.vue'
@@ -17,6 +18,7 @@ const form = reactive<RegisterForm>({
   email: '',
   phone: '',
   password: '',
+  role: 'CUSTOMER',
 })
 const passwordConfirmation = ref('')
 const hasValidated = ref(false)
@@ -46,6 +48,7 @@ async function submit() {
       email: form.email.trim(),
       phone: form.phone.trim(),
       password: form.password,
+      role: form.role,
     })
   } catch (error) {
     const response = isAxiosError<{ message?: string | string[] }>(error)
@@ -75,6 +78,33 @@ async function submit() {
 
 <template>
   <form class="mt-8 grid gap-5" :aria-busy="isSubmitting" @submit.prevent="submit">
+    <fieldset class="grid min-w-0 gap-2">
+      <legend id="register-role-label" class="mb-2 text-sm font-medium">Кто вы</legend>
+      <RadioGroup
+        v-model="form.role"
+        name="role"
+        orientation="horizontal"
+        aria-labelledby="register-role-label"
+        :disabled="isSubmitting"
+        class="grid-cols-2 gap-3"
+      >
+        <Label
+          for="register-role-customer"
+          class="has-data-[state=checked]:border-primary has-data-[state=checked]:bg-secondary border-border min-h-11 cursor-pointer gap-2 rounded-md border bg-white px-3 py-2"
+        >
+          <RadioGroupItem id="register-role-customer" value="CUSTOMER" />
+          Клиент
+        </Label>
+        <Label
+          for="register-role-organization"
+          class="has-data-[state=checked]:border-primary has-data-[state=checked]:bg-secondary border-border min-h-11 cursor-pointer gap-2 rounded-md border bg-white px-3 py-2"
+        >
+          <RadioGroupItem id="register-role-organization" value="ORGANIZATION_OWNER" />
+          Организация
+        </Label>
+      </RadioGroup>
+    </fieldset>
+
     <div class="grid gap-5 sm:grid-cols-2 sm:gap-4">
       <div class="grid min-w-0 gap-2">
         <Label for="register-first-name">Имя</Label>

@@ -1,6 +1,8 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, Matches } from 'class-validator';
+import { IsEmail, IsIn, Matches } from 'class-validator';
 import { trimString } from '../../../shared/validation/trim-string';
+import { UserRole } from '../../users/entities/user.entity';
+import { Optional } from '@nestjs/common';
 
 export class RegisterUserDto {
   @Transform(trimString)
@@ -32,4 +34,10 @@ export class RegisterUserDto {
     message: 'Длина пароля должна быть не меньше 6 символов',
   })
   password: string;
+
+  @Optional()
+  @IsIn([UserRole.CUSTOMER, UserRole.ORGANIZATION_OWNER], {
+    message: 'Выберите тип аккаунта: клиент или организация.',
+  })
+  role?: UserRole.CUSTOMER | UserRole.ORGANIZATION_OWNER;
 }
