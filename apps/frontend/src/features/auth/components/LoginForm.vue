@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Eye, EyeOff } from '@lucide/vue'
+import { ArrowRight } from '@lucide/vue'
 import { isAxiosError } from 'axios'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { login } from '../api/login'
+import PasswordInput from './PasswordInput.vue'
 
 const email = ref('')
 const password = ref('')
@@ -67,33 +68,17 @@ async function submit() {
 
     <div class="grid gap-2">
       <Label for="password">Пароль</Label>
-      <div class="relative">
-        <Input
-          id="password"
-          v-model="password"
-          name="password"
-          :type="showPassword ? 'text' : 'password'"
-          placeholder="Введите пароль"
-          aria-required="true"
-          :aria-invalid="isPasswordTooShort"
-          :aria-describedby="isPasswordTooShort ? 'password-error' : undefined"
-          :disabled="isSubmitting"
-          class="password-input h-12 bg-white px-3.5 pr-12 text-base"
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          class="text-muted-foreground absolute inset-y-0 right-1 my-auto size-9 rounded-md"
-          aria-controls="password"
-          :aria-label="showPassword ? 'Скрыть пароль' : 'Показать пароль'"
-          :disabled="isSubmitting"
-          @click="showPassword = !showPassword"
-        >
-          <EyeOff v-if="showPassword" aria-hidden="true" />
-          <Eye v-else aria-hidden="true" />
-        </Button>
-      </div>
+      <PasswordInput
+        id="password"
+        v-model="password"
+        v-model:visible="showPassword"
+        name="password"
+        placeholder="Введите пароль"
+        aria-required="true"
+        :aria-invalid="isPasswordTooShort"
+        :aria-describedby="isPasswordTooShort ? 'password-error' : undefined"
+        :disabled="isSubmitting"
+      />
       <p
         v-if="isPasswordTooShort"
         id="password-error"
@@ -129,9 +114,3 @@ async function submit() {
     </Button>
   </div>
 </template>
-
-<style scoped>
-.password-input::-ms-reveal {
-  display: none;
-}
-</style>
