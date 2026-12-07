@@ -2,13 +2,16 @@
 import { ArrowRight } from '@lucide/vue'
 import { isAxiosError } from 'axios'
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { useAuthStore } from '@/stores/auth.store'
 import { login } from '../api/login'
 import PasswordInput from './PasswordInput.vue'
 
+const auth = useAuthStore()
+const router = useRouter()
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
@@ -29,7 +32,7 @@ async function submit() {
   isSubmitting.value = true
 
   try {
-    await login({ email: email.value.trim(), password: password.value })
+    auth.setSession(await login({ email: email.value.trim(), password: password.value }))
     hasValidatedPassword.value = false
     password.value = ''
     showPassword.value = false
@@ -44,9 +47,13 @@ async function submit() {
     } else {
       errorMessage.value = 'Не удалось войти. Попробуйте позже.'
     }
+
+    return
   } finally {
     isSubmitting.value = false
   }
+
+  await router.push('/')
 }
 </script>
 

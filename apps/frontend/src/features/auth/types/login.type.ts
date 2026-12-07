@@ -5,4 +5,10 @@ export type LoginForm = {
 
 export interface LoginResponse {
   accessToken: string
+  user: {
+    id: string
+    firstName: string
+    lastName: string
+    role: 'CUSTOMER' | 'ORGANIZATION_OWNER' | 'ADMIN'
+  }
 }
