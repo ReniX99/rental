@@ -15,7 +15,20 @@ export interface ProductListItem {
   isActive: boolean
 }
 
-interface ProductDetails {
+export interface InventoryItem {
+  id: string
+  inventoryNumber: string
+  serialNumber: string | null
+  status: 'ACTIVE' | 'RETIRED'
+  createdAt: string
+}
+
+export interface ProductDetails extends ProductListItem {
+  description: string | null
+  inventoryItems: InventoryItem[]
+}
+
+interface NewProduct {
   categoryId: string
   name: string
   description: string
@@ -25,12 +38,13 @@ interface ProductDetails {
   photo: File | null
 }
 
-interface CreatedProduct {
-  name: string
-}
-
 export async function getProducts(signal: AbortSignal) {
   const { data } = await api.get<ProductListItem[]>('/products', { signal })
+  return data
+}
+
+export async function getProduct(id: string, signal: AbortSignal) {
+  const { data } = await api.get<ProductDetails>(`/products/${encodeURIComponent(id)}`, { signal })
   return data
 }
 
@@ -39,7 +53,7 @@ export async function getProductCategories(signal: AbortSignal) {
   return data
 }
 
-export async function createProduct(details: ProductDetails) {
+export async function createProduct(details: NewProduct) {
   const body = new FormData()
   const description = details.description.trim()
   body.set('categoryId', details.categoryId)
@@ -50,6 +64,6 @@ export async function createProduct(details: ProductDetails) {
   if (description) body.set('description', description)
   if (details.photo) body.set('photo', details.photo)
 
-  const { data } = await api.post<CreatedProduct>('/products', body)
+  const { data } = await api.post<ProductListItem>('/products', body)
   return data
 }

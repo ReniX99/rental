@@ -48,6 +48,17 @@ export class ProductsRepository {
     }));
   }
 
+  findByIdAndOrganizationId(
+    id: string,
+    organizationId: string,
+  ): Promise<Product | null> {
+    return this.products.findOne({
+      where: { id, organizationId },
+      relations: { inventoryItems: true },
+      order: { inventoryItems: { createdAt: 'ASC', id: 'ASC' } },
+    });
+  }
+
   create(data: NewProduct, inventoryNumbers: string[]): Promise<Product> {
     return this.products.manager.transaction(async (manager) => {
       const products = manager.getRepository(Product);

@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CategoriesService } from '../categories/categories.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { S3StorageService } from '../s3-storage/s3-storage.service';
 import type { CreateProductDto } from './dto/create-product.dto';
+import type { ProductDetailsResponseDto } from './dto/product-details-response.dto';
 import type { ProductResponseDto } from './dto/product-response.dto';
 import type { Product } from './entities/product.entity';
 import { ProductsRepository } from './products.repository';
@@ -28,14 +29,40 @@ export class ProductsService {
       await this.products.findAllByOrganizationId(organizationId);
 
     return Promise.all(
-      products.map(async ({ product, quantity }) => {
-        const imageUrl = product.imagePath
-          ? await this.storage.getImageUrl(product.imagePath)
-          : null;
+      products.map(({ product, quantity }) =>
+        this.toStoredProductResponse(product, quantity),
+      ),
+    );
+  }
 
-        return this.toResponse(product, imageUrl, quantity);
+  async findOneForOwner(
+    ownerId: string,
+    id: string,
+  ): Promise<ProductDetailsResponseDto> {
+    const organizationId = await this.organizations.getIdForOwner(ownerId);
+    const product = await this.products.findByIdAndOrganizationId(
+      id,
+      organizationId,
+    );
+
+    if (!product) {
+      throw new NotFoundException('Товар не найден.');
+    }
+
+    const inventoryItems = product.inventoryItems.map(
+      ({ id, inventoryNumber, serialNumber, status, createdAt }) => ({
+        id,
+        inventoryNumber,
+        serialNumber,
+        status,
+        createdAt,
       }),
     );
+
+    return {
+      ...(await this.toStoredProductResponse(product, inventoryItems.length)),
+      inventoryItems,
+    };
   }
 
   async create(
@@ -84,6 +111,17 @@ export class ProductsService {
     );
 
     return this.toResponse(product, imageUrl, inventoryNumbers.length);
+  }
+
+  private async toStoredProductResponse(
+    product: Product,
+    quantity: number,
+  ): Promise<ProductResponseDto> {
+    const imageUrl = product.imagePath
+      ? await this.storage.getImageUrl(product.imagePath)
+      : null;
+
+    return this.toResponse(product, imageUrl, quantity);
   }
 
   private toResponse(

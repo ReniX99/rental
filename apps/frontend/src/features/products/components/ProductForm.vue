@@ -1,28 +1,28 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios'
 import { onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { createProduct, getProductCategories, type ProductCategory } from '../api/products'
 
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
+const router = useRouter()
 const categoriesRequest = new AbortController()
 const categories = ref<ProductCategory[]>([])
 const isLoading = ref(true)
 const loadFailed = ref(false)
 const isSubmitting = ref(false)
 const errorMessage = ref('')
-const createdName = ref('')
-const initialForm = {
+const form = reactive({
   name: '',
   categoryId: '',
   price: '',
   inventoryNumberPrefix: '',
   quantity: 1,
   description: '',
-}
-const form = reactive({ ...initialForm })
+})
 const photo = ref<File | null>(null)
 
 async function loadCategories() {
@@ -49,20 +49,17 @@ function selectPhoto(event: Event) {
   if (!input.validity.valid) input.reportValidity()
 }
 
-async function submit(event: SubmitEvent) {
+async function submit() {
   if (isSubmitting.value) return
 
-  const element = event.currentTarget as HTMLFormElement
   isSubmitting.value = true
   errorMessage.value = ''
-  createdName.value = ''
 
   try {
     const product = await createProduct({ ...form, photo: photo.value })
-    element.reset()
-    Object.assign(form, initialForm)
-    photo.value = null
-    createdName.value = product.name
+    if (!categoriesRequest.signal.aborted) {
+      await router.replace({ name: '/products/[id]', params: { id: product.id } })
+    }
   } catch (error) {
     if (isAxiosError<{ message?: string | string[] }>(error)) {
       const { status, data } = error.response ?? {}
@@ -188,8 +185,6 @@ onUnmounted(() => categoriesRequest.abort())
       </div>
 
       <p v-if="errorMessage" role="alert" class="text-destructive text-sm">{{ errorMessage }}</p>
-      <p v-if="createdName" role="status" class="text-sm">Товар «{{ createdName }}» создан.</p>
-
       <Button type="submit" class="h-11 sm:justify-self-start">
         {{ isSubmitting ? 'Сохраняем…' : 'Создать товар' }}
       </Button>
