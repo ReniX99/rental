@@ -10,6 +10,7 @@
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "typeorm": "typeorm-ts-node-commonjs",
+    "migration:create:dev": "npm run typeorm -- migration:create",
     "migration:generate:dev": "cross-env NODE_ENV=development npm run typeorm -- migration:generate -d src/database/data-source.ts",
     "migration:run:dev": "cross-env NODE_ENV=development npm run typeorm -- migration:run -d src/database/data-source.ts",
     "migration:revert:dev": "cross-env NODE_ENV=development npm run typeorm -- migration:revert -d src/database/data-source.ts",
