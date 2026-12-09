@@ -21,6 +21,33 @@ export class ProductsRepository {
     private readonly products: Repository<Product>,
   ) {}
 
+  async findAllByOrganizationId(
+    organizationId: string,
+  ): Promise<{ product: Product; quantity: number }[]> {
+    const { entities, raw } = await this.products
+      .createQueryBuilder('product')
+      .innerJoin('product.category', 'category')
+      .leftJoin('product.inventoryItems', 'item')
+      .addSelect('COUNT(item.id)', 'quantity')
+      .where('product.organizationId = :organizationId', { organizationId })
+      .groupBy('product.id')
+      .addGroupBy('category.name')
+      .orderBy('product.isActive', 'DESC')
+      .addOrderBy('category.name', 'ASC')
+      .addOrderBy('product.name', 'ASC')
+      .addOrderBy('product.id', 'ASC')
+      .getRawAndEntities<{ product_id: string; quantity: string }>();
+
+    const quantities = new Map(
+      raw.map(({ product_id, quantity }) => [product_id, Number(quantity)]),
+    );
+
+    return entities.map((product) => ({
+      product,
+      quantity: quantities.get(product.id) ?? 0,
+    }));
+  }
+
   create(data: NewProduct, inventoryNumbers: string[]): Promise<Product> {
     return this.products.manager.transaction(async (manager) => {
       const products = manager.getRepository(Product);

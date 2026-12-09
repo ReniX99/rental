@@ -5,6 +5,7 @@ export interface ProductResponseDto {
   name: string;
   description: string | null;
   price: string;
+  quantity: number;
   imageUrl: string | null;
   isActive: boolean;
   createdAt: Date;

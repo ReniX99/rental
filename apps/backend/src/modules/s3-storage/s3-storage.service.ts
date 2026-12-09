@@ -29,21 +29,31 @@ export class S3StorageService implements OnModuleDestroy {
 
   constructor(private readonly config: ConfigService) {}
 
+  async getImageUrl(key: string): Promise<string> {
+    try {
+      const { signingClient } = this.getClients();
+      return await getSignedUrl(
+        signingClient,
+        new GetObjectCommand({ Bucket: IMAGES_BUCKET, Key: key }),
+        { expiresIn: IMAGE_URL_TTL_SECONDS },
+      );
+    } catch (error) {
+      this.logger.error('Не удалось сформировать ссылку на фотографию.', error);
+      throw new ServiceUnavailableException(
+        'Хранилище фотографий временно недоступно.',
+      );
+    }
+  }
+
   async uploadImage(
     key: string,
     body: Buffer,
     contentType: string,
   ): Promise<string> {
+    const url = await this.getImageUrl(key);
     try {
-      const { client, signingClient } = this.getClients();
+      const { client } = this.getClients();
       const object = { Bucket: IMAGES_BUCKET, Key: key };
-      const url = await getSignedUrl(
-        signingClient,
-        new GetObjectCommand(object),
-        {
-          expiresIn: IMAGE_URL_TTL_SECONDS,
-        },
-      );
 
       this.bucketReady ??= this.ensureBucket(client).catch((error: unknown) => {
         this.bucketReady = undefined;

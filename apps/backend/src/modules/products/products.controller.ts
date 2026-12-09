@@ -2,6 +2,7 @@ import { CurrentUser } from '@nestjs/authentication';
 import {
   Body,
   Controller,
+  Get,
   ParseFilePipeBuilder,
   Post,
   UploadedFile,
@@ -19,6 +20,11 @@ const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 @IsOrganizationOwner()
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
+
+  @Get()
+  findAll(@CurrentUser('id') ownerId: string): Promise<ProductResponseDto[]> {
+    return this.products.findAllForOwner(ownerId);
+  }
 
   @Post()
   @UseInterceptors(

@@ -5,6 +5,7 @@ import { OrganizationsService } from '../organizations/organizations.service';
 import { S3StorageService } from '../s3-storage/s3-storage.service';
 import type { CreateProductDto } from './dto/create-product.dto';
 import type { ProductResponseDto } from './dto/product-response.dto';
+import type { Product } from './entities/product.entity';
 import { ProductsRepository } from './products.repository';
 
 export interface ProductPhoto {
@@ -20,6 +21,22 @@ export class ProductsService {
     private readonly categories: CategoriesService,
     private readonly storage: S3StorageService,
   ) {}
+
+  async findAllForOwner(ownerId: string): Promise<ProductResponseDto[]> {
+    const organizationId = await this.organizations.getIdForOwner(ownerId);
+    const products =
+      await this.products.findAllByOrganizationId(organizationId);
+
+    return Promise.all(
+      products.map(async ({ product, quantity }) => {
+        const imageUrl = product.imagePath
+          ? await this.storage.getImageUrl(product.imagePath)
+          : null;
+
+        return this.toResponse(product, imageUrl, quantity);
+      }),
+    );
+  }
 
   async create(
     ownerId: string,
@@ -66,6 +83,14 @@ export class ProductsService {
       inventoryNumbers,
     );
 
+    return this.toResponse(product, imageUrl, inventoryNumbers.length);
+  }
+
+  private toResponse(
+    product: Product,
+    imageUrl: string | null,
+    quantity: number,
+  ): ProductResponseDto {
     return {
       id: product.id,
       organizationId: product.organizationId,
@@ -73,6 +98,7 @@ export class ProductsService {
       name: product.name,
       description: product.description,
       price: product.price,
+      quantity,
       imageUrl,
       isActive: product.isActive,
       createdAt: product.createdAt,
