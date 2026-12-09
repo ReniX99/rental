@@ -19,6 +19,10 @@ export class UsersRepository {
     return this.users.existsBy({ phone });
   }
 
+  findById(id: string): Promise<User | null> {
+    return this.users.findOneBy({ id });
+  }
+
   findByEmailWithPasswordHash(email: string): Promise<User | null> {
     return this.users
       .createQueryBuilder('user')
