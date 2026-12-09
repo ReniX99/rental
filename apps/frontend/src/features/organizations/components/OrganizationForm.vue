@@ -6,40 +6,35 @@ import { useRouter } from 'vue-router'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { useAuthStore } from '@/stores/auth.store'
 import { createOrganization } from '../api/organizations'
 
-const auth = useAuthStore()
 const router = useRouter()
 const form = reactive({ name: '', description: '', address: '', phone: '', email: '' })
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 
 async function submit() {
-  const token = auth.accessToken
-  if (isSubmitting.value || !token) return
+  if (isSubmitting.value) return
 
   isSubmitting.value = true
   errorMessage.value = ''
 
   try {
-    await createOrganization(
-      {
-        name: form.name.trim(),
-        description: form.description.trim() || undefined,
-        address: form.address.trim(),
-        phone: form.phone.trim(),
-        email: form.email.trim(),
-      },
-      token,
-    )
+    await createOrganization({
+      name: form.name.trim(),
+      description: form.description.trim() || undefined,
+      address: form.address.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim(),
+    })
     await router.replace('/')
   } catch (error) {
     if (isAxiosError<{ message?: string | string[] }>(error)) {
       const { status, data } = error.response ?? {}
-      if (status === 401 || status === 403) {
-        auth.clearSession()
-        await router.replace('/login')
+      if (status === 401) return
+
+      if (status === 403) {
+        errorMessage.value = 'У вас нет доступа к созданию организации.'
         return
       }
 

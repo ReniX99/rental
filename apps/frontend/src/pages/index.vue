@@ -26,26 +26,18 @@ const roleLabels = {
 }
 
 async function checkOrganization() {
-  const token = auth.accessToken
-  if (auth.user?.role !== 'ORGANIZATION_OWNER' || !token) return
+  if (user.value?.role !== 'ORGANIZATION_OWNER') return
 
   isChecking.value = true
   checkFailed.value = false
 
   try {
-    if (!(await hasOrganization(token, request.signal))) {
+    if (!(await hasOrganization(request.signal))) {
       await router.replace('/organizations/new')
     }
   } catch (error) {
-    if (request.signal.aborted) return
-
-    const status = isAxiosError(error) ? error.response?.status : undefined
-    if (status === 401 || status === 403) {
-      auth.clearSession()
-      await router.replace('/login')
-    } else {
-      checkFailed.value = true
-    }
+    if (request.signal.aborted || (isAxiosError(error) && error.response?.status === 401)) return
+    checkFailed.value = true
   } finally {
     isChecking.value = false
   }
