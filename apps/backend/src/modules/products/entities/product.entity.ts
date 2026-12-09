@@ -41,7 +41,7 @@ export class Product {
   price: string;
 
   @Column('varchar', { name: 'image_url', length: 2048, nullable: true })
-  imageUrl: string | null;
+  imagePath: string | null;
 
   @Column('boolean', { name: 'is_active', default: true })
   isActive: boolean;

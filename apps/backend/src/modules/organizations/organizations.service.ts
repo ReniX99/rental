@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { CreateOrganizationDto } from './dto/create-organization.dto';
 import type { OrganizationResponseDto } from './dto/organization-response.dto';
 import { OrganizationsRepository } from './organizations.repository';
@@ -9,6 +13,15 @@ export class OrganizationsService {
 
   existsForOwner(ownerId: string): Promise<boolean> {
     return this.organizations.existsByOwnerId(ownerId);
+  }
+
+  async getIdForOwner(ownerId: string): Promise<string> {
+    const organization = await this.organizations.findIdByOwnerId(ownerId);
+    if (!organization) {
+      throw new NotFoundException('Организация не найдена.');
+    }
+
+    return organization.id;
   }
 
   async create(

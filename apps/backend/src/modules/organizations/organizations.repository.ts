@@ -14,6 +14,13 @@ export class OrganizationsRepository {
     return this.organizations.existsBy({ ownerId });
   }
 
+  findIdByOwnerId(ownerId: string): Promise<Organization | null> {
+    return this.organizations.findOne({
+      select: { id: true },
+      where: { ownerId },
+    });
+  }
+
   existsByPhone(phone: string): Promise<boolean> {
     return this.organizations.existsBy({ phone });
   }
