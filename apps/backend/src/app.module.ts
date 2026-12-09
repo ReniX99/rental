@@ -4,9 +4,10 @@ import { AppService } from './app.service';
 import { AppConfigModule } from './config/config.module';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { OrganizationsModule } from './modules/organizations/organizations.module';
 
 @Module({
-  imports: [AppConfigModule, DatabaseModule, AuthModule],
+  imports: [AppConfigModule, DatabaseModule, AuthModule, OrganizationsModule],
   controllers: [AppController],
   providers: [AppService],
 })
