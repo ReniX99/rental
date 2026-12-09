@@ -7,7 +7,10 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { User } from '../../modules/users/entities/user.entity';
-import { RequiredRole } from '../decorators/roles.decorator';
+import {
+  RequiredRole,
+  RequiresAuthentication,
+} from '../decorators/roles.decorator';
 
 @Injectable()
 export class RoleGuard implements CanActivate {
@@ -17,12 +20,14 @@ export class RoleGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const role = this.reflector.getAllAndOverride(RequiredRole, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const targets = [context.getHandler(), context.getClass()];
+    const role = this.reflector.getAllAndOverride(RequiredRole, targets);
+    const requiresAuthentication = this.reflector.getAllAndOverride(
+      RequiresAuthentication,
+      targets,
+    );
 
-    if (role === undefined) {
+    if (role === undefined && !requiresAuthentication) {
       return true;
     }
 
@@ -35,6 +40,6 @@ export class RoleGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    return user.role === role;
+    return role === undefined || user.role === role;
   }
 }
