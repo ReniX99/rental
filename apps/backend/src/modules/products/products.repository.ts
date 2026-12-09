@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { InventoryItem } from './entities/inventory-item.entity';
+import { InventoryItem } from '../inventory-items/entities/inventory-item.entity';
 import { Product } from './entities/product.entity';
 
 type NewProduct = Pick<

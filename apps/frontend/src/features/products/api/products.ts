@@ -23,6 +23,11 @@ export interface InventoryItem {
   createdAt: string
 }
 
+export interface InventorySerialNumberUpdate {
+  id: string
+  serialNumber: string
+}
+
 export interface ProductDetails extends ProductListItem {
   description: string | null
   inventoryItems: InventoryItem[]
@@ -46,6 +51,13 @@ export async function getProducts(signal: AbortSignal) {
 export async function getProduct(id: string, signal: AbortSignal) {
   const { data } = await api.get<ProductDetails>(`/products/${encodeURIComponent(id)}`, { signal })
   return data
+}
+
+export async function updateInventorySerialNumbers(
+  updates: InventorySerialNumberUpdate[],
+  signal: AbortSignal,
+) {
+  await api.patch('/products/inventory-items/serial-numbers', updates, { signal })
 }
 
 export async function getProductCategories(signal: AbortSignal) {

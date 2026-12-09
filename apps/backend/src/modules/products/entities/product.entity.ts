@@ -10,7 +10,7 @@ import {
 } from 'typeorm';
 import { Category } from '../../categories/entities/category.entity';
 import { Organization } from '../../organizations/entities/organization.entity';
-import { InventoryItem } from './inventory-item.entity';
+import { InventoryItem } from '../../inventory-items/entities/inventory-item.entity';
 
 @Entity('products')
 export class Product {

@@ -5,6 +5,7 @@ import { AppConfigModule } from './config/config.module';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CategoriesModule } from './modules/categories/categories.module';
+import { InventoryItemsModule } from './modules/inventory-items/inventory-items.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { ProductsModule } from './modules/products/products.module';
 
@@ -16,6 +17,7 @@ import { ProductsModule } from './modules/products/products.module';
     OrganizationsModule,
     CategoriesModule,
     ProductsModule,
+    InventoryItemsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
