@@ -7,11 +7,15 @@ import { OrganizationsRepository } from './organizations.repository';
 export class OrganizationsService {
   constructor(private readonly organizations: OrganizationsRepository) {}
 
+  existsForOwner(ownerId: string): Promise<boolean> {
+    return this.organizations.existsByOwnerId(ownerId);
+  }
+
   async create(
     ownerId: string,
     { name, description = null, address, phone, email }: CreateOrganizationDto,
   ): Promise<OrganizationResponseDto> {
-    if (await this.organizations.existsByOwnerId(ownerId)) {
+    if (await this.existsForOwner(ownerId)) {
       throw new ConflictException('У вас уже есть созданная организация.');
     }
 

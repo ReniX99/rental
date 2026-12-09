@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { LoginResponse } from '@/features/auth/types/login.type'
 
 export const useAuthStore = defineStore(
@@ -15,7 +15,13 @@ export const useAuthStore = defineStore(
       isAuth.value = true
     }
 
-    return { accessToken, user, isAuth, setSession }
+    function clearSession() {
+      accessToken.value = null
+      user.value = null
+      isAuth.value = false
+    }
+
+    return { accessToken, user, isAuth, setSession, clearSession }
   },
   {
     persist: {},

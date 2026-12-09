@@ -8,8 +8,12 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  if (to.meta.requiresAuth && !useAuthStore().isAuth) {
+  const auth = useAuthStore()
+  if (to.meta.requiresAuth && (!auth.isAuth || !auth.accessToken || !auth.user)) {
     return '/login'
+  }
+  if (to.meta.requiredRole && auth.user?.role !== to.meta.requiredRole) {
+    return '/'
   }
 })
 
