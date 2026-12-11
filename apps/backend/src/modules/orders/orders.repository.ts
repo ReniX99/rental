@@ -30,9 +30,24 @@ export class OrdersRepository {
 
   findAllForCustomer(
     customerId: string,
+    filter: OrderListFilter,
+  ): Promise<Order[]> {
+    return this.findAll({ customerId }, filter);
+  }
+
+  findAllForOrganization(
+    organizationId: string,
+    { customerId, ...filter }: OrderListFilter & { customerId?: string },
+  ): Promise<Order[]> {
+    const where: FindOptionsWhere<Order> = { organizationId };
+    if (customerId) where.customerId = customerId;
+    return this.findAll(where, filter);
+  }
+
+  private findAll(
+    where: FindOptionsWhere<Order>,
     { startAt, endAt, status }: OrderListFilter,
   ): Promise<Order[]> {
-    const where: FindOptionsWhere<Order> = { customerId };
     if (startAt) where.startAt = MoreThanOrEqual(startAt);
     if (endAt) where.endAt = LessThanOrEqual(endAt);
     if (status) where.status = status;
@@ -45,6 +60,7 @@ export class OrdersRepository {
       },
       select: {
         id: true,
+        customerId: true,
         organizationId: true,
         organization: { id: true, name: true },
         status: true,
@@ -55,7 +71,11 @@ export class OrdersRepository {
         items: {
           id: true,
           price: true,
-          inventoryItem: { id: true, product: { id: true, name: true } },
+          inventoryItem: {
+            id: true,
+            inventoryNumber: true,
+            product: { id: true, name: true },
+          },
         },
       },
       order: { endAt: 'DESC', createdAt: 'DESC', id: 'DESC' },
