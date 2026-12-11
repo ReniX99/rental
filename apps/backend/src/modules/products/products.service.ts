@@ -1,8 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CategoriesService } from '../categories/categories.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { S3StorageService } from '../s3-storage/s3-storage.service';
+import type { AvailableProductsQueryDto } from './dto/available-products-query.dto';
+import type { AvailableProductsResponseDto } from './dto/available-products-response.dto';
 import type { CreateProductDto } from './dto/create-product.dto';
 import type { ProductDetailsResponseDto } from './dto/product-details-response.dto';
 import type { ProductResponseDto } from './dto/product-response.dto';
@@ -22,6 +28,54 @@ export class ProductsService {
     private readonly categories: CategoriesService,
     private readonly storage: S3StorageService,
   ) {}
+
+  async findAvailable({
+    startDate,
+    endDate,
+    categoryId,
+    name,
+    page,
+    limit,
+  }: AvailableProductsQueryDto): Promise<AvailableProductsResponseDto> {
+    if (startDate > endDate) {
+      throw new BadRequestException(
+        'Дата начала должна быть не позже даты окончания.',
+      );
+    }
+
+    const startAt = new Date(`${startDate}T00:00:00Z`);
+    const tomorrow = new Date();
+    tomorrow.setUTCHours(0, 0, 0, 0);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+
+    if (startAt < tomorrow) {
+      throw new BadRequestException(
+        'Дата начала аренды должна быть не раньше завтрашнего дня.',
+      );
+    }
+
+    const endAt = new Date(`${endDate}T00:00:00Z`);
+    endAt.setUTCDate(endAt.getUTCDate() + 1);
+
+    const { products, total } = await this.products.findAvailable({
+      startAt,
+      endAt,
+      categoryId,
+      name,
+      offset: (page - 1) * limit,
+      limit,
+    });
+
+    const items = await Promise.all(
+      products.map(async ({ product, quantity }) => ({
+        ...(await this.toStoredProductResponse(product, quantity)),
+        categoryName: product.category.name,
+        organizationName: product.organization.name,
+      })),
+    );
+
+    return { items, page, limit, total };
+  }
 
   async findAllForOwner(ownerId: string): Promise<ProductResponseDto[]> {
     const organizationId = await this.organizations.getIdForOwner(ownerId);

@@ -1,8 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { InventoryItem } from '../inventory-items/entities/inventory-item.entity';
+import {
+  InventoryItem,
+  InventoryStatus,
+} from '../inventory-items/entities/inventory-item.entity';
+import { OrderItem } from '../orders/entities/order-item.entity';
+import { OrderStatus } from '../orders/entities/order.entity';
 import { Product } from './entities/product.entity';
+import type { AvailableProductsFilter } from './types/available-products-filter.type';
+import type { ProductWithQuantity } from './types/product-with-quantity.type';
 
 type NewProduct = Pick<
   Product,
@@ -23,7 +30,7 @@ export class ProductsRepository {
 
   async findAllByOrganizationId(
     organizationId: string,
-  ): Promise<{ product: Product; quantity: number }[]> {
+  ): Promise<ProductWithQuantity[]> {
     const { entities, raw } = await this.products
       .createQueryBuilder('product')
       .innerJoin('product.category', 'category')
@@ -38,14 +45,86 @@ export class ProductsRepository {
       .addOrderBy('product.id', 'ASC')
       .getRawAndEntities<{ product_id: string; quantity: string }>();
 
-    const quantities = new Map(
-      raw.map(({ product_id, quantity }) => [product_id, Number(quantity)]),
-    );
+    return this.mapProductsWithQuantity(entities, raw);
+  }
 
-    return entities.map((product) => ({
-      product,
-      quantity: quantities.get(product.id) ?? 0,
-    }));
+  async findAvailable({
+    startAt,
+    endAt,
+    categoryId,
+    name,
+    offset,
+    limit,
+  }: AvailableProductsFilter): Promise<{
+    products: ProductWithQuantity[];
+    total: number;
+  }> {
+    const query = this.products
+      .createQueryBuilder('product')
+      .innerJoin('product.category', 'category')
+      .innerJoin('product.organization', 'organization')
+      .innerJoin(
+        'product.inventoryItems',
+        'item',
+        'item.status = :itemStatus',
+        {
+          itemStatus: InventoryStatus.ACTIVE,
+        },
+      )
+      .where('product.isActive = TRUE');
+
+    const overlappingOrder = query
+      .subQuery()
+      .select('1')
+      .from(OrderItem, 'orderItem')
+      .innerJoin('orderItem.order', 'booking')
+      .where('orderItem.inventoryItemId = item.id')
+      .andWhere('booking.status IN (:...blockingStatuses)')
+      .andWhere('booking.startAt < :endAt AND booking.endAt > :startAt');
+
+    query.andWhere(`NOT EXISTS ${overlappingOrder.getQuery()}`, {
+      blockingStatuses: [
+        OrderStatus.PENDING,
+        OrderStatus.CONFIRMED,
+        OrderStatus.ACTIVE,
+      ],
+      startAt,
+      endAt,
+    });
+
+    if (categoryId) {
+      query.andWhere('product.categoryId = :categoryId', { categoryId });
+    }
+
+    if (name) {
+      const escapedName = name.replace(/[!%_]/gu, '!$&');
+      query.andWhere("product.name ILIKE :name ESCAPE '!'", {
+        name: `%${escapedName}%`,
+      });
+    }
+
+    const countQuery = query.clone();
+    query
+      .addSelect([
+        'category.id',
+        'category.name',
+        'organization.id',
+        'organization.name',
+      ])
+      .addSelect('COUNT(item.id)', 'quantity')
+      .groupBy('product.id')
+      .addGroupBy('category.id')
+      .addGroupBy('organization.id')
+      .orderBy('product.name', 'ASC')
+      .addOrderBy('product.id', 'ASC')
+      .offset(offset)
+      .limit(limit);
+    const [{ entities, raw }, total] = await Promise.all([
+      query.getRawAndEntities<{ product_id: string; quantity: string }>(),
+      countQuery.getCount(),
+    ]);
+
+    return { products: this.mapProductsWithQuantity(entities, raw), total };
   }
 
   findByIdAndOrganizationId(
@@ -73,5 +152,19 @@ export class ProductsRepository {
 
       return product;
     });
+  }
+
+  private mapProductsWithQuantity(
+    products: Product[],
+    rows: { product_id: string; quantity: string }[],
+  ): ProductWithQuantity[] {
+    const quantities = new Map(
+      rows.map(({ product_id, quantity }) => [product_id, Number(quantity)]),
+    );
+
+    return products.map((product) => ({
+      product,
+      quantity: quantities.get(product.id) ?? 0,
+    }));
   }
 }

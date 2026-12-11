@@ -7,11 +7,17 @@ import {
   ParseFilePipeBuilder,
   ParseUUIDPipe,
   Post,
+  Query,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { IsOrganizationOwner } from '../../common/decorators/roles.decorator';
+import {
+  IsAuthenticated,
+  IsOrganizationOwner,
+} from '../../common/decorators/roles.decorator';
+import { AvailableProductsQueryDto } from './dto/available-products-query.dto';
+import type { AvailableProductsResponseDto } from './dto/available-products-response.dto';
 import { CreateProductDto } from './dto/create-product.dto';
 import type { ProductDetailsResponseDto } from './dto/product-details-response.dto';
 import type { ProductResponseDto } from './dto/product-response.dto';
@@ -20,16 +26,25 @@ import { ProductsService, type ProductPhoto } from './products.service';
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 @Controller('products')
-@IsOrganizationOwner()
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
 
   @Get()
+  @IsOrganizationOwner()
   findAll(@CurrentUser('id') ownerId: string): Promise<ProductResponseDto[]> {
     return this.products.findAllForOwner(ownerId);
   }
 
+  @Get('available')
+  @IsAuthenticated()
+  findAvailable(
+    @Query() query: AvailableProductsQueryDto,
+  ): Promise<AvailableProductsResponseDto> {
+    return this.products.findAvailable(query);
+  }
+
   @Get(':id')
+  @IsOrganizationOwner()
   findOne(
     @CurrentUser('id') ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -38,6 +53,7 @@ export class ProductsController {
   }
 
   @Post()
+  @IsOrganizationOwner()
   @UseInterceptors(
     FileInterceptor('photo', {
       limits: { fileSize: MAX_PHOTO_SIZE + 1, files: 1, fields: 6 },
