@@ -8,19 +8,31 @@ import {
   ParseArrayPipe,
   ParseUUIDPipe,
   Patch,
+  Post,
 } from '@nestjs/common';
 import { IsOrganizationOwner } from '../../common/decorators/roles.decorator';
+import { CreateInventoryItemsDto } from './dto/create-inventory-items.dto';
+import type { InventoryItemResponseDto } from './dto/inventory-item-response.dto';
 import type { InventoryItemStatusResponseDto } from './dto/inventory-item-status-response.dto';
 import { UpdateInventoryItemStatusDto } from './dto/update-inventory-item-status.dto';
 import { UpdateInventorySerialNumberDto } from './dto/update-inventory-serial-number.dto';
 import { InventoryItemsService } from './inventory-items.service';
 
-@Controller('products/inventory-items')
+@Controller('products')
 @IsOrganizationOwner()
 export class InventoryItemsController {
   constructor(private readonly inventoryItems: InventoryItemsService) {}
 
-  @Patch(':id/status')
+  @Post(':productId/inventory-items')
+  create(
+    @CurrentUser('id') ownerId: string,
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() body: CreateInventoryItemsDto,
+  ): Promise<InventoryItemResponseDto[]> {
+    return this.inventoryItems.create(ownerId, productId, body);
+  }
+
+  @Patch('inventory-items/:id/status')
   updateStatus(
     @CurrentUser('id') ownerId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -29,7 +41,7 @@ export class InventoryItemsController {
     return this.inventoryItems.updateStatus(ownerId, id, status);
   }
 
-  @Patch('serial-numbers')
+  @Patch('inventory-items/serial-numbers')
   @HttpCode(HttpStatus.NO_CONTENT)
   updateInventorySerialNumbers(
     @CurrentUser('id') ownerId: string,

@@ -1,11 +1,9 @@
 import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
+import { IsOptional, IsUUID, Matches } from 'class-validator';
 import { trimString } from '../../../shared/validation/trim-string';
+import { CreateInventoryItemsDto } from '../../inventory-items/dto/create-inventory-items.dto';
 
-const MAX_QUANTITY = 1000;
-const QUANTITY_MESSAGE = `Укажите целое количество от 1 до ${MAX_QUANTITY}.`;
-
-export class CreateProductDto {
+export class CreateProductDto extends CreateInventoryItemsDto {
   @IsUUID('4', { message: 'Категория товара не найдена.' })
   categoryId: string;
 
@@ -25,22 +23,4 @@ export class CreateProductDto {
     message: 'Цена аренды не должна превышать 10 млн',
   })
   price: string;
-
-  @Transform(trimString)
-  @Matches(/^[^\p{Cc}]{1,95}$/u, {
-    message:
-      'Длина префикса инвентарного номера не должен превышать 95 символов.',
-  })
-  inventoryNumberPrefix: string;
-
-  @Transform(({ value }: { value: unknown }) => {
-    if (typeof value === 'string' && /^\d+$/u.test(value.trim())) {
-      return Number(value);
-    }
-    return value;
-  })
-  @IsInt({ message: QUANTITY_MESSAGE })
-  @Min(1, { message: QUANTITY_MESSAGE })
-  @Max(MAX_QUANTITY, { message: QUANTITY_MESSAGE })
-  quantity: number;
 }

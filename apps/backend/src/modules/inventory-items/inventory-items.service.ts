@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { OrganizationsService } from '../organizations/organizations.service';
+import type { CreateInventoryItemsDto } from './dto/create-inventory-items.dto';
+import type { InventoryItemResponseDto } from './dto/inventory-item-response.dto';
 import type { InventoryItemStatusResponseDto } from './dto/inventory-item-status-response.dto';
 import type { UpdateInventorySerialNumberDto } from './dto/update-inventory-serial-number.dto';
 import type { InventoryStatus } from './entities/inventory-item.entity';
@@ -15,6 +17,31 @@ export class InventoryItemsService {
     private readonly inventoryItems: InventoryItemsRepository,
     private readonly organizations: OrganizationsService,
   ) {}
+
+  async create(
+    ownerId: string,
+    productId: string,
+    { inventoryNumberPrefix, quantity }: CreateInventoryItemsDto,
+  ): Promise<InventoryItemResponseDto[]> {
+    const organizationId = await this.organizations.getIdForOwner(ownerId);
+    const items = await this.inventoryItems.create(
+      organizationId,
+      productId,
+      inventoryNumberPrefix,
+      quantity,
+    );
+    if (!items) throw new NotFoundException('Товар не найден.');
+
+    return items.map(
+      ({ id, inventoryNumber, serialNumber, status, createdAt }) => ({
+        id,
+        inventoryNumber,
+        serialNumber,
+        status,
+        createdAt,
+      }),
+    );
+  }
 
   async updateStatus(
     ownerId: string,
