@@ -4,10 +4,14 @@ import {
   Controller,
   HttpCode,
   HttpStatus,
+  Param,
   ParseArrayPipe,
+  ParseUUIDPipe,
   Patch,
 } from '@nestjs/common';
 import { IsOrganizationOwner } from '../../common/decorators/roles.decorator';
+import type { InventoryItemStatusResponseDto } from './dto/inventory-item-status-response.dto';
+import { UpdateInventoryItemStatusDto } from './dto/update-inventory-item-status.dto';
 import { UpdateInventorySerialNumberDto } from './dto/update-inventory-serial-number.dto';
 import { InventoryItemsService } from './inventory-items.service';
 
@@ -15,6 +19,15 @@ import { InventoryItemsService } from './inventory-items.service';
 @IsOrganizationOwner()
 export class InventoryItemsController {
   constructor(private readonly inventoryItems: InventoryItemsService) {}
+
+  @Patch(':id/status')
+  updateStatus(
+    @CurrentUser('id') ownerId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { status }: UpdateInventoryItemStatusDto,
+  ): Promise<InventoryItemStatusResponseDto> {
+    return this.inventoryItems.updateStatus(ownerId, id, status);
+  }
 
   @Patch('serial-numbers')
   @HttpCode(HttpStatus.NO_CONTENT)

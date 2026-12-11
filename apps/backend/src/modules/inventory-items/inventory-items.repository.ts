@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { InventoryItem } from './entities/inventory-item.entity';
+import {
+  InventoryItem,
+  type InventoryStatus,
+} from './entities/inventory-item.entity';
 
 type InventorySerialNumberUpdate = Pick<InventoryItem, 'id'> & {
   serialNumber: string;
@@ -13,6 +16,31 @@ export class InventoryItemsRepository {
     @InjectRepository(InventoryItem)
     private readonly inventoryItems: Repository<InventoryItem>,
   ) {}
+
+  updateStatus(
+    organizationId: string,
+    id: string,
+    status: InventoryStatus,
+  ): Promise<boolean> {
+    return this.inventoryItems.manager.transaction(async (manager) => {
+      const inventory = manager.getRepository(InventoryItem);
+      const item = await inventory
+        .createQueryBuilder('item')
+        .select('item.id', 'id')
+        .innerJoin('item.product', 'product')
+        .where('item.id = :id', { id })
+        .andWhere('product.organizationId = :organizationId', {
+          organizationId,
+        })
+        .setLock('pessimistic_write', undefined, ['product'])
+        .getRawOne<{ id: string }>();
+
+      if (!item) return false;
+
+      const result = await inventory.update({ id: item.id }, { status });
+      return result.affected === 1;
+    });
+  }
 
   updateSerialNumbers(
     organizationId: string,
