@@ -10,7 +10,8 @@ import type {
 import type { ListOrganizationOrdersQueryDto } from './dto/list-organization-orders-query.dto';
 import type { ListOrdersQueryDto } from './dto/list-orders-query.dto';
 import type { OrderResponseDto } from './dto/order-response.dto';
-import type { Order } from './entities/order.entity';
+import type { OrderStatusResponseDto } from './dto/order-status-response.dto';
+import type { Order, OrderStatus } from './entities/order.entity';
 import { OrdersRepository } from './orders.repository';
 import type { OrderListFilter } from './types/order-list-filter.type';
 
@@ -57,6 +58,22 @@ export class OrdersService {
       customerId,
     });
     return orders.map((order) => this.toListResponse(order));
+  }
+
+  async updateStatus(
+    ownerId: string,
+    id: string,
+    status: OrderStatus,
+  ): Promise<OrderStatusResponseDto> {
+    const organizationId = await this.organizations.getIdForOwner(ownerId);
+    const order = await this.orders.updateStatus(organizationId, id, status);
+    return {
+      id: order.id,
+      status: order.status,
+      issuedAt: order.issuedAt,
+      returnedAt: order.returnedAt,
+      updatedAt: order.updatedAt,
+    };
   }
 
   private toListFilter(query: ListOrdersQueryDto): OrderListFilter {

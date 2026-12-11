@@ -21,12 +21,52 @@ import { Order, OrderStatus } from './entities/order.entity';
 import type { CreatedOrder, NewOrder } from './types/new-order.type';
 import type { OrderListFilter } from './types/order-list-filter.type';
 
+const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
+  [OrderStatus.CONFIRMED]: [OrderStatus.ACTIVE, OrderStatus.CANCELLED],
+  [OrderStatus.ACTIVE]: [OrderStatus.COMPLETED],
+  [OrderStatus.COMPLETED]: [],
+  [OrderStatus.CANCELLED]: [],
+};
+
 @Injectable()
 export class OrdersRepository {
   constructor(
     @InjectRepository(Order)
     private readonly orders: Repository<Order>,
   ) {}
+
+  updateStatus(
+    organizationId: string,
+    id: string,
+    status: OrderStatus,
+  ): Promise<Order> {
+    return this.orders.manager.transaction(async (manager) => {
+      const orders = manager.getRepository(Order);
+      const order = await orders.findOne({
+        where: { id, organizationId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!order) {
+        throw new NotFoundException('Заказ не найден.');
+      }
+
+      if (order.status === status) return order;
+
+      if (!ORDER_STATUS_TRANSITIONS[order.status].includes(status)) {
+        throw new ConflictException(
+          `Нельзя изменить статус заказа с ${order.status} на ${status}.`,
+        );
+      }
+
+      order.status = status;
+      if (status === OrderStatus.ACTIVE) order.issuedAt = new Date();
+      if (status === OrderStatus.COMPLETED) order.returnedAt = new Date();
+
+      return orders.save(order);
+    });
+  }
 
   findAllForCustomer(
     customerId: string,

@@ -1,5 +1,14 @@
 import { CurrentUser } from '@nestjs/authentication';
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   IsCustomer,
   IsOrganizationOwner,
@@ -10,6 +19,8 @@ import { ListOrdersQueryDto } from './dto/list-orders-query.dto';
 import type { ListOrganizationOrderResponseDto } from './dto/list-organization-order-response.dto';
 import { ListOrganizationOrdersQueryDto } from './dto/list-organization-orders-query.dto';
 import type { OrderResponseDto } from './dto/order-response.dto';
+import type { OrderStatusResponseDto } from './dto/order-status-response.dto';
+import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { OrdersService } from './orders.service';
 
 @Controller('orders')
@@ -32,6 +43,16 @@ export class OrdersController {
     @Query() query: ListOrganizationOrdersQueryDto,
   ): Promise<ListOrganizationOrderResponseDto[]> {
     return this.orders.findAllForOrganization(ownerId, query);
+  }
+
+  @Patch(':id/status')
+  @IsOrganizationOwner()
+  updateStatus(
+    @CurrentUser('id') ownerId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { status }: UpdateOrderStatusDto,
+  ): Promise<OrderStatusResponseDto> {
+    return this.orders.updateStatus(ownerId, id, status);
   }
 
   @Post()
