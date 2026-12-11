@@ -5,7 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import {
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Repository,
+  type FindOptionsWhere,
+} from 'typeorm';
 import {
   InventoryItem,
   InventoryStatus,
@@ -14,6 +19,7 @@ import { Product } from '../products/entities/product.entity';
 import { OrderItem } from './entities/order-item.entity';
 import { Order, OrderStatus } from './entities/order.entity';
 import type { CreatedOrder, NewOrder } from './types/new-order.type';
+import type { OrderListFilter } from './types/order-list-filter.type';
 
 @Injectable()
 export class OrdersRepository {
@@ -21,6 +27,40 @@ export class OrdersRepository {
     @InjectRepository(Order)
     private readonly orders: Repository<Order>,
   ) {}
+
+  findAllForCustomer(
+    customerId: string,
+    { startAt, endAt, status }: OrderListFilter,
+  ): Promise<Order[]> {
+    const where: FindOptionsWhere<Order> = { customerId };
+    if (startAt) where.startAt = MoreThanOrEqual(startAt);
+    if (endAt) where.endAt = LessThanOrEqual(endAt);
+    if (status) where.status = status;
+
+    return this.orders.find({
+      where,
+      relations: {
+        organization: true,
+        items: { inventoryItem: { product: true } },
+      },
+      select: {
+        id: true,
+        organizationId: true,
+        organization: { id: true, name: true },
+        status: true,
+        startAt: true,
+        endAt: true,
+        comment: true,
+        createdAt: true,
+        items: {
+          id: true,
+          price: true,
+          inventoryItem: { id: true, product: { id: true, name: true } },
+        },
+      },
+      order: { endAt: 'DESC', createdAt: 'DESC', id: 'DESC' },
+    });
+  }
 
   create({ quantities, ...data }: NewOrder): Promise<CreatedOrder> {
     return this.orders.manager.transaction(
