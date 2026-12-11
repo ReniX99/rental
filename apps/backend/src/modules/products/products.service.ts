@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { startOfTomorrowUtc } from '../../shared/utils/start-of-tomorrow-utc';
 import { CategoriesService } from '../categories/categories.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { S3StorageService } from '../s3-storage/s3-storage.service';
@@ -44,11 +45,7 @@ export class ProductsService {
     }
 
     const startAt = new Date(`${startDate}T00:00:00Z`);
-    const tomorrow = new Date();
-    tomorrow.setUTCHours(0, 0, 0, 0);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-
-    if (startAt < tomorrow) {
+    if (startAt < startOfTomorrowUtc()) {
       throw new BadRequestException(
         'Дата начала аренды должна быть не раньше завтрашнего дня.',
       );
