@@ -13,6 +13,7 @@ import type { AvailableProductsResponseDto } from './dto/available-products-resp
 import type { CreateProductDto } from './dto/create-product.dto';
 import type { ProductDetailsResponseDto } from './dto/product-details-response.dto';
 import type { ProductResponseDto } from './dto/product-response.dto';
+import type { ProductStatusResponseDto } from './dto/product-status-response.dto';
 import type { Product } from './entities/product.entity';
 import { ProductsRepository } from './products.repository';
 
@@ -114,6 +115,19 @@ export class ProductsService {
       ...(await this.toStoredProductResponse(product, inventoryItems.length)),
       inventoryItems,
     };
+  }
+
+  async updateStatus(
+    ownerId: string,
+    id: string,
+    isActive: boolean,
+  ): Promise<ProductStatusResponseDto> {
+    const organizationId = await this.organizations.getIdForOwner(ownerId);
+    if (!(await this.products.updateStatus(id, organizationId, isActive))) {
+      throw new NotFoundException('Товар не найден.');
+    }
+
+    return { id, isActive };
   }
 
   async create(

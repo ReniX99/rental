@@ -138,6 +138,18 @@ export class ProductsRepository {
     });
   }
 
+  async updateStatus(
+    id: string,
+    organizationId: string,
+    isActive: boolean,
+  ): Promise<boolean> {
+    const result = await this.products.update(
+      { id, organizationId },
+      { isActive },
+    );
+    return result.affected === 1;
+  }
+
   create(data: NewProduct, inventoryNumbers: string[]): Promise<Product> {
     return this.products.manager.transaction(async (manager) => {
       const products = manager.getRepository(Product);
