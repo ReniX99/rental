@@ -9,6 +9,7 @@ import { OrderItem } from '../orders/entities/order-item.entity';
 import { OrderStatus } from '../orders/entities/order.entity';
 import { Product } from './entities/product.entity';
 import type { AvailableProductsFilter } from './types/available-products-filter.type';
+import type { ProductUpdate } from './types/product-update.type';
 import type { ProductWithQuantity } from './types/product-with-quantity.type';
 
 type NewProduct = Pick<
@@ -148,6 +149,38 @@ export class ProductsRepository {
       { isActive },
     );
     return result.affected === 1;
+  }
+
+  existsForOrganization(id: string, organizationId: string): Promise<boolean> {
+    return this.products.existsBy({ id, organizationId });
+  }
+
+  existsByImagePath(imagePath: string): Promise<boolean> {
+    return this.products.existsBy({ imagePath });
+  }
+
+  update(
+    id: string,
+    organizationId: string,
+    changes: ProductUpdate,
+  ): Promise<
+    (ProductWithQuantity & { previousImagePath: string | null }) | null
+  > {
+    return this.products.manager.transaction(async (manager) => {
+      const products = manager.getRepository(Product);
+      const where = { id, organizationId };
+      const current = await products.findOne({
+        select: { id: true, imagePath: true },
+        where,
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!current) return null;
+
+      await products.update(where, changes);
+      const product = await products.findOneByOrFail(where);
+      const quantity = await manager.countBy(InventoryItem, { productId: id });
+      return { product, quantity, previousImagePath: current.imagePath };
+    });
   }
 
   create(data: NewProduct, inventoryNumbers: string[]): Promise<Product> {

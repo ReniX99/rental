@@ -24,9 +24,21 @@ import type { ProductDetailsResponseDto } from './dto/product-details-response.d
 import type { ProductResponseDto } from './dto/product-response.dto';
 import type { ProductStatusResponseDto } from './dto/product-status-response.dto';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductsService, type ProductPhoto } from './products.service';
 
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+const ProductPhotoInterceptor = FileInterceptor('photo', {
+  limits: { fileSize: MAX_PHOTO_SIZE + 1, files: 1, fields: 6 },
+});
+const productPhotoPipe = new ParseFilePipeBuilder()
+  .addMaxSizeValidator({ maxSize: MAX_PHOTO_SIZE + 1 })
+  .addFileTypeValidator({
+    fileType: /^image\/(?:jpeg|png|webp)$/u,
+    overrideMimeType: true,
+    errorMessage: 'Загрузите фотографию в формате JPEG, PNG или WebP.',
+  })
+  .build({ fileIsRequired: false });
 
 @Controller('products')
 export class ProductsController {
@@ -65,27 +77,25 @@ export class ProductsController {
     return this.products.updateStatus(ownerId, id, isActive);
   }
 
+  @Patch(':id')
+  @IsOrganizationOwner()
+  @UseInterceptors(ProductPhotoInterceptor)
+  update(
+    @CurrentUser('id') ownerId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateProductDto,
+    @UploadedFile(productPhotoPipe) photo?: ProductPhoto,
+  ): Promise<ProductResponseDto> {
+    return this.products.update(ownerId, id, body, photo);
+  }
+
   @Post()
   @IsOrganizationOwner()
-  @UseInterceptors(
-    FileInterceptor('photo', {
-      limits: { fileSize: MAX_PHOTO_SIZE + 1, files: 1, fields: 6 },
-    }),
-  )
+  @UseInterceptors(ProductPhotoInterceptor)
   create(
     @CurrentUser('id') ownerId: string,
     @Body() body: CreateProductDto,
-    @UploadedFile(
-      new ParseFilePipeBuilder()
-        .addMaxSizeValidator({ maxSize: MAX_PHOTO_SIZE + 1 })
-        .addFileTypeValidator({
-          fileType: /^image\/(?:jpeg|png|webp)$/u,
-          overrideMimeType: true,
-          errorMessage: 'Загрузите фотографию в формате JPEG, PNG или WebP.',
-        })
-        .build({ fileIsRequired: false }),
-    )
-    photo?: ProductPhoto,
+    @UploadedFile(productPhotoPipe) photo?: ProductPhoto,
   ): Promise<ProductResponseDto> {
     return this.products.create(ownerId, body, photo);
   }

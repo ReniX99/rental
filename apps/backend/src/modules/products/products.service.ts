@@ -14,12 +14,18 @@ import type { CreateProductDto } from './dto/create-product.dto';
 import type { ProductDetailsResponseDto } from './dto/product-details-response.dto';
 import type { ProductResponseDto } from './dto/product-response.dto';
 import type { ProductStatusResponseDto } from './dto/product-status-response.dto';
+import type { UpdateProductDto } from './dto/update-product.dto';
 import type { Product } from './entities/product.entity';
 import { ProductsRepository } from './products.repository';
 
 export interface ProductPhoto {
   buffer: Buffer;
   mimetype: string;
+}
+
+function normalizePrice(price: string): string {
+  const [whole, cents = ''] = price.split('.');
+  return `${whole.replace(/^0+(?=\d)/u, '')}.${cents.padEnd(2, '0')}`;
 }
 
 @Injectable()
@@ -130,6 +136,61 @@ export class ProductsService {
     return { id, isActive };
   }
 
+  async update(
+    ownerId: string,
+    id: string,
+    { categoryId, name, description, price }: UpdateProductDto,
+    photo?: ProductPhoto,
+  ): Promise<ProductResponseDto> {
+    if (
+      categoryId === undefined &&
+      name === undefined &&
+      description === undefined &&
+      price === undefined &&
+      !photo
+    ) {
+      throw new BadRequestException('Укажите хотя бы одно изменение товара.');
+    }
+
+    const organizationId = await this.organizations.getIdForOwner(ownerId);
+    if (!(await this.products.existsForOrganization(id, organizationId))) {
+      throw new NotFoundException('Товар не найден.');
+    }
+    if (categoryId !== undefined) await this.categories.findOne(categoryId);
+
+    const uploadedPhoto = await this.uploadProductPhoto(organizationId, photo);
+    const updated = await this.products
+      .update(id, organizationId, {
+        categoryId,
+        name,
+        description: description === '' ? null : description,
+        price: price === undefined ? undefined : normalizePrice(price),
+        imagePath: uploadedPhoto?.imagePath,
+      })
+      .catch(async (error: unknown) => {
+        if (uploadedPhoto) {
+          const inUse = await this.products
+            .existsByImagePath(uploadedPhoto.imagePath)
+            .catch(() => true);
+          if (!inUse) await this.storage.deleteImage(uploadedPhoto.imagePath);
+        }
+        throw error;
+      });
+
+    if (!updated) {
+      if (uploadedPhoto)
+        await this.storage.deleteImage(uploadedPhoto.imagePath);
+      throw new NotFoundException('Товар не найден.');
+    }
+
+    const { product, quantity, previousImagePath } = updated;
+    if (uploadedPhoto) {
+      if (previousImagePath) await this.storage.deleteImage(previousImagePath);
+      return this.toResponse(product, uploadedPhoto.imageUrl, quantity);
+    }
+    return this.toStoredProductResponse(product, quantity);
+  }
+
   async create(
     ownerId: string,
     {
@@ -145,19 +206,7 @@ export class ProductsService {
     const organizationId = await this.organizations.getIdForOwner(ownerId);
     await this.categories.findOne(categoryId);
 
-    const imagePath = photo
-      ? `products/${organizationId}/${randomUUID()}`
-      : null;
-    const imageUrl =
-      photo && imagePath
-        ? await this.storage.uploadImage(
-            imagePath,
-            photo.buffer,
-            photo.mimetype,
-          )
-        : null;
-    const [whole, cents = ''] = price.split('.');
-    const normalizedPrice = `${whole.replace(/^0+(?=\d)/u, '')}.${cents.padEnd(2, '0')}`;
+    const uploadedPhoto = await this.uploadProductPhoto(organizationId, photo);
 
     const inventoryNumbers = Array.from(
       { length: quantity },
@@ -169,13 +218,32 @@ export class ProductsService {
         categoryId,
         name,
         description: description || null,
-        price: normalizedPrice,
-        imagePath,
+        price: normalizePrice(price),
+        imagePath: uploadedPhoto?.imagePath ?? null,
       },
       inventoryNumbers,
     );
 
-    return this.toResponse(product, imageUrl, inventoryNumbers.length);
+    return this.toResponse(
+      product,
+      uploadedPhoto?.imageUrl ?? null,
+      inventoryNumbers.length,
+    );
+  }
+
+  private async uploadProductPhoto(
+    organizationId: string,
+    photo?: ProductPhoto,
+  ): Promise<{ imagePath: string; imageUrl: string } | null> {
+    if (!photo) return null;
+
+    const imagePath = `products/${organizationId}/${randomUUID()}`;
+    const imageUrl = await this.storage.uploadImage(
+      imagePath,
+      photo.buffer,
+      photo.mimetype,
+    );
+    return { imagePath, imageUrl };
   }
 
   private async toStoredProductResponse(
