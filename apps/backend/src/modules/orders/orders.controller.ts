@@ -9,6 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import {
   IsCustomer,
   IsOrganizationOwner,
@@ -25,6 +26,7 @@ import { OrdersService } from './orders.service';
 
 @Controller('orders')
 @IsCustomer()
+@ApiBearerAuth()
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 

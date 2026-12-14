@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import {
   IsAdmin,
   IsAuthenticated,
@@ -21,6 +22,7 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @Controller('categories')
 @IsAuthenticated()
+@ApiBearerAuth()
 export class CategoriesController {
   constructor(private readonly categories: CategoriesService) {}
 

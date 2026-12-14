@@ -14,6 +14,13 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiExtraModels,
+  getSchemaPath,
+} from '@nestjs/swagger';
+import {
   IsAuthenticated,
   IsOrganizationOwner,
 } from '../../common/decorators/roles.decorator';
@@ -28,6 +35,10 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductsService, type ProductPhoto } from './products.service';
 
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+const productPhotoSchema = {
+  type: 'object',
+  properties: { photo: { type: 'string', format: 'binary' } },
+};
 const ProductPhotoInterceptor = FileInterceptor('photo', {
   limits: { fileSize: MAX_PHOTO_SIZE + 1, files: 1, fields: 6 },
 });
@@ -41,6 +52,8 @@ const productPhotoPipe = new ParseFilePipeBuilder()
   .build({ fileIsRequired: false });
 
 @Controller('products')
+@ApiBearerAuth()
+@ApiExtraModels(CreateProductDto, UpdateProductDto)
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
 
@@ -79,6 +92,12 @@ export class ProductsController {
 
   @Patch(':id')
   @IsOrganizationOwner()
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      allOf: [{ $ref: getSchemaPath(UpdateProductDto) }, productPhotoSchema],
+    },
+  })
   @UseInterceptors(ProductPhotoInterceptor)
   update(
     @CurrentUser('id') ownerId: string,
@@ -91,6 +110,12 @@ export class ProductsController {
 
   @Post()
   @IsOrganizationOwner()
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      allOf: [{ $ref: getSchemaPath(CreateProductDto) }, productPhotoSchema],
+    },
+  })
   @UseInterceptors(ProductPhotoInterceptor)
   create(
     @CurrentUser('id') ownerId: string,

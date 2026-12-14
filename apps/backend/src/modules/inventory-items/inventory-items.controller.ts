@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { IsOrganizationOwner } from '../../common/decorators/roles.decorator';
 import { CreateInventoryItemsDto } from './dto/create-inventory-items.dto';
 import type { InventoryItemResponseDto } from './dto/inventory-item-response.dto';
@@ -20,6 +21,7 @@ import { InventoryItemsService } from './inventory-items.service';
 
 @Controller('products')
 @IsOrganizationOwner()
+@ApiBearerAuth()
 export class InventoryItemsController {
   constructor(private readonly inventoryItems: InventoryItemsService) {}
 
@@ -43,6 +45,7 @@ export class InventoryItemsController {
 
   @Patch('inventory-items/serial-numbers')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBody({ type: [UpdateInventorySerialNumberDto] })
   updateInventorySerialNumbers(
     @CurrentUser('id') ownerId: string,
     @Body(

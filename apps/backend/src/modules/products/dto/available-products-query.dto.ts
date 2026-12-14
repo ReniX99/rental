@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsInt,
@@ -23,12 +24,14 @@ export class AvailableProductsQueryDto {
   @IsISO8601({ strict: true })
   endDate: string;
 
+  @ApiPropertyOptional({ type: 'integer' })
   @Transform(parseInteger)
   @IsInt()
   @Min(1)
   @Max(Math.floor(Number.MAX_SAFE_INTEGER / MAX_LIMIT))
   page = 1;
 
+  @ApiPropertyOptional({ type: 'integer' })
   @Transform(parseInteger)
   @IsInt()
   @Min(1)

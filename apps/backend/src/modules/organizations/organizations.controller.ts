@@ -1,5 +1,6 @@
 import { CurrentUser } from '@nestjs/authentication';
 import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { IsOrganizationOwner } from '../../common/decorators/roles.decorator';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import type { OrganizationResponseDto } from './dto/organization-response.dto';
@@ -9,6 +10,7 @@ import { OrganizationsService } from './organizations.service';
 
 @Controller('organizations')
 @IsOrganizationOwner()
+@ApiBearerAuth()
 export class OrganizationsController {
   constructor(private readonly organizations: OrganizationsService) {}
 
